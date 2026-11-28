@@ -25,7 +25,7 @@ export default {
     const headers = { "Access-Control-Allow-Origin": SITE, "Cache-Control": "no-store" };
     const reply = (body, status = 200) => Response.json(body, { status, headers });
     const origin = request.headers.get("Origin");
-    if (origin && origin !== SITE) return reply({ error: "Not allowed" }, 403);
+    if (origin !== SITE) return reply({ error: "Not allowed" }, 403);
     const word = (new URL(request.url).searchParams.get("word") || "").toLowerCase();
     if (!/^[a-z][a-z-]{0,29}$/.test(word)) return reply({ error: "Send one word" }, 400);
     try {
