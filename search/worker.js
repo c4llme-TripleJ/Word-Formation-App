@@ -1,6 +1,6 @@
 // Search Worker. Keeps the Merriam-Webster key secret (add it as a Secret named MW_KEY).
 // Change this to your website's address, with no slash at the end.
-const SITE = "https://YOUR-SITE.workers.dev";
+const SITE = "https://word-families.av1k18nqd.workers.dev";
 
 export function parse(word, data) {
   const forms = [], seen = new Set();
