@@ -29,10 +29,10 @@ export default {
     const word = (new URL(request.url).searchParams.get("word") || "").toLowerCase();
     if (!/^[a-z][a-z-]{0,29}$/.test(word)) return reply({ error: "Send one word" }, 400);
     try {
-      const r = await fetch(`https://www.dictionaryapi.com/api/v3/references/learners/json/${word}?key=${env.MW_KEY}`);
+      const r = await fetch(`https://www.dictionaryapi.com/api/v3/references/learners/json/${word}?key=${env.MW_KEY_1}`);
       return reply(parse(word, await r.json()));
     } catch {
-      return reply({ error: "Dictionary unavailable. Check the MW_KEY secret." }, 502);
+      return reply({ error: "Dictionary unavailable. Check the MW_KEY_1 secret." }, 502);
     }
   }
 };
