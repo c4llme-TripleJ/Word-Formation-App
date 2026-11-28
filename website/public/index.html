@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Families</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef7f8;--card:#fff;--ink:#0b3d4a;--teal:#12767a;--soft:#c9ecec;--blue:#cfe6ff;--bad:#a63a2b}
+@media(prefers-color-scheme:dark){:root{--bg:#07242c;--card:#0d343e;--ink:#e6f5f5;--teal:#5ed0cc;--soft:#17515a;--blue:#1d4668;--bad:#ff9d8f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main,header{max-width:34rem;margin:auto;padding:12px 16px}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+a{color:var(--teal)}
+button,input,.btn{font:inherit;color:var(--ink);border:2px solid var(--soft);background:var(--card);border-radius:12px;padding:10px 14px;text-decoration:none}
+button,.btn{cursor:pointer;display:inline-block}
+.stack>*{display:block;width:100%;text-align:left;margin:8px 0}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+.parts span{display:inline-block;background:var(--soft);border-radius:8px;padding:2px 10px;margin:2px}
+.parts .root{background:var(--teal);color:var(--bg);font-weight:700}
+.parts .pre{background:var(--blue)}
+small{display:block;opacity:.8}
+.parts button{font-size:inherit;padding:4px 10px;border:0;background:var(--soft);margin:2px;text-decoration:underline}.parts .pre{background:var(--blue)}
+.ok{border-color:var(--teal)}.no{border-color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+<nav><a class="btn" href="#home">Home</a><a class="btn" href="#family">Families</a><a class="btn" href="#drill">Drills</a><a class="btn" href="#build">Build</a><a class="btn" href="#packs">Topic packs</a></nav>
+<small id="net" role="status"></small>
+</header>
+<main id="app"></main>
+<script src="words.js"></script>
+<script>
+// Paste your search Worker's address between the quotes, e.g. "https://name.account.workers.dev"
+const API="";
+const app=document.getElementById("app");
+let n=0,right=0;
+const draft="<small>Draft entries. Check them with a learner dictionary and an English teacher before the pilot.</small>";
+const parts=s=>s.split(" ").map(p=>A[p]?`<button type="button" class="${p.endsWith("-")?"pre":""}" data-a="${p}">${p}</button>`:`<span class="${p=="ground"?"":"root"}">${p}</span>`).join("+");
+app.addEventListener("click",e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;
+ const a=b.dataset.a,card=b.closest(".card");
+ const ex=[...new Set(Object.values(F).flat().filter(w=>w[2].split(" ").includes(a)).map(w=>w[0]))];
+ card.querySelector(".info")?.remove();
+ card.insertAdjacentHTML("beforeend",`<p class="info" role="status"><b>${a}</b>: ${A[a]}. Examples: ${ex.join(", ")}.</p>`);
+});
+const words=()=>Object.values(F).flat().map(w=>w[0]);
+const stems=v=>[v,v.replace(/ies$/,"y"),v.replace(/s$/,""),v.replace(/es$/,""),v.replace(/d$/,""),v.replace(/ed$/,""),v.replace(/ing$/,""),v.replace(/ing$/,"e")];
+function dist(a,b){let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(r[j]+1,c[j-1]+1,r[j-1]+(a[i-1]!=b[j-1]));r=c}return r[b.length]}
+const closest=v=>words().map(w=>[dist(v,w),w]).sort((x,y)=>x[0]-y[0]).find(x=>v.length>3&&x[0]<=2)?.[1];
+const familyOf=w=>Object.keys(F).find(k=>F[k].some(x=>x[0]==w));
+function build(key){
+ if(!F[key])key="act";
+ const root=F[key][0][0]=="economy"?"econom":key;
+ const all=new Map(F[key].filter(w=>w[2].includes(" ")).map(w=>[w[2],w[0]]));
+ const tiles=[...new Set([...all.keys()].flatMap(s=>s.split(" ")))].filter(p=>p!=root).sort();
+ const found=new Set();let picked=[];
+ app.innerHTML=`<h2>Word builder</h2><nav>${Object.keys(F).map(k=>`<a class="btn" href="#build-${k}">${k}</a>`).join("")}</nav><p>Tap parts to add them to “${root}”. Suffixes join in the order you tap them.</p><div>${tiles.map(p=>`<button data-t="${p}">${p}</button> `).join("")}</div><div class="card"><b id="tray"></b></div><button id="check">Check word</button> <button id="clear">Clear</button><p id="res" role="status"></p><ul id="got"></ul>`;
+ const $=id=>document.getElementById(id);
+ const combo=()=>[...picked.filter(p=>p.endsWith("-")),root,...picked.filter(p=>!p.endsWith("-"))].join(" ");
+ const draw=()=>$("tray").textContent=combo().replace(/ /g," + ");
+ app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{picked.push(b.dataset.t);draw()});
+ $("clear").onclick=()=>{picked=[];$("res").textContent="";draw()};
+ $("check").onclick=()=>{
+  const w=all.get(combo());
+  if(w&&!found.has(w)){found.add(w);$("got").insertAdjacentHTML("beforeend",`<li>${w}</li>`)}
+  $("res").textContent=(w?`✓ You built “${w}”.`:"Not in our list. Try another combination.")+` Found ${found.size} of ${all.size}.`;
+  if(w){picked=[];draw()}
+ };
+ draw();
+}
+function family(key){
+ const rows=["noun","verb","adjective","adverb"].map(c=>{
+  const w=F[key].filter(x=>x[1]==c);
+  return `<h3>${c[0].toUpperCase()+c.slice(1)}</h3>`+(w.length?w.map(x=>`<div class="card"><b>${x[0]}</b><div class="parts">${parts(x[2])}</div>${x[3]}</div>`).join(""):"<small>No form in this draft yet.</small>")}).join("");
+ return `<h2>The “${key}” family</h2><small>Dark: root. Blue: prefix. Light: suffix or added word. Spelling can change when parts join.</small>${rows}${draft}`;
+}
+function find(v){
+ v=v.trim().toLowerCase();
+ const k=familyOf(stems(v).find(familyOf));
+ if(k){location.hash="family-"+k;return}
+ const msg=document.getElementById("msg");
+ if(!/^[a-z][a-z-]{0,29}$/.test(v))msg.textContent="Type one English word, using letters only.";
+ else if(!API||!navigator.onLine){
+  const c=closest(v);
+  msg.innerHTML=c?`Did you mean <a href="#family-${familyOf(c)}">${c}</a>?`:`“${v}” is not in our word list. Try ${Object.keys(F).join(", ")}.`;
+ }
+ else location.hash="word-"+v;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+async function lookup(word){
+ const out=document.getElementById("out"),here=location.hash;
+ const say=t=>{if(location.hash==here)out.innerHTML=t};
+ if(!API)return say("<p>Dictionary search is not set up yet.</p>");
+ say("<p>Searching…</p>");
+ try{
+  const r=await fetch(API+"/?word="+encodeURIComponent(word));
+  if(!r.ok)throw 0;
+  const d=await r.json();
+  if(!d.forms.length)return say(`<p>No entry found for “${esc(word)}”. Check the spelling.</p>`+d.suggestions.map(s=>/^[a-z-]+$/i.test(s)?`<a class="btn" href="#word-${s.toLowerCase()}">${s}</a> `:"").join(""));
+  const classes=[...new Set(d.forms.map(f=>f.cls))];
+  say(`<h2>“${esc(word)}”</h2>`+classes.map(c=>`<h3>${esc(c)}</h3>`+d.forms.filter(f=>f.cls==c).map(f=>`<div class="card"><b>${esc(f.word)}</b>${f.def?`<small>${esc(f.def)}</small>`:""}</div>`).join("")).join("")+`<small>This may not be the whole family. Word parts are not shown for dictionary results.</small><p><img src="mw-logo.png" alt="Merriam-Webster logo" width="50" height="50"></p><small>From Merriam-Webster's Learner's Dictionary with Audio, Merriam-Webster Inc.</small>`);
+ }catch{say(`<p>The dictionary search didn’t work. Check your connection and try again, or use a family above.</p>`)}
+}
+function drill(){
+ if(n>=Q.length){app.innerHTML=`<h2>Practice complete</h2><p>${right} of ${Q.length} correct on the first try.</p><button id="again">Practise again</button>`;
+  document.getElementById("again").onclick=()=>{n=right=0;drill()};return}
+ const q=Q[n];let first=true;
+ const opts=[...q.o];for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+ app.innerHTML=`<small>Question ${n+1} of ${Q.length}</small><h2>${q.s}</h2><div class="stack">${opts.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join("")}</div><div id="why" aria-live="polite"></div>`;
+ app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{
+  const o=opts[b.dataset.i];
+  if(first&&o[1])right++;
+  first=false;
+  b.className=o[1]?"ok":"no";
+  const why=document.getElementById("why");
+  why.innerHTML=`<div class="card"><b>${o[1]?"✓ Correct":"✗ Not this one. Try again."}</b><p>${o[2]}</p><a href="#family-${q.fam}">See the “${q.fam}” family</a></div>`+(o[1]?'<button id="next">Continue</button>':"");
+  if(o[1])document.getElementById("next").onclick=()=>{n++;drill()};
+ });
+}
+function download(i){
+ const [name,keys]=P[i];
+ const text=name+"\nDraft: not yet teacher-checked\n\n"+keys.map(k=>k.toUpperCase()+"\n"+F[k].map(w=>`${w[0]} (${w[1]}): ${w[2].replace(/ /g," + ")}. ${w[3]}`).join("\n")).join("\n\n");
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));
+ a.download=`topic-pack-${i+1}.txt`;a.click();
+}
+function show(){
+ const [view,...rest]=location.hash.slice(1).split("-"),key=rest.join("-");
+ if(view=="family"||view=="word"){
+  app.innerHTML=`<form id="f"><label for="w">Enter an English word</label><br><input id="w" autocomplete="off" autocapitalize="none"> <button>Show family</button></form><p id="msg" role="status"></p><nav>${Object.keys(F).map(k=>`<a class="btn" href="#family-${k}">${k}</a>`).join("")}</nav><div id="out" aria-live="polite">${view=="family"&&F[key]?family(key)+(API?`<p><a href="#word-${key}">Look up “${key}” in the dictionary</a></p>`:""):""}</div>`;
+  document.getElementById("f").onsubmit=e=>{e.preventDefault();find(document.getElementById("w").value)};
+  if(view=="word"&&/^[a-z][a-z-]{0,29}$/.test(key))lookup(key);
+ }else if(view=="drill")drill();
+ else if(view=="build")build(key);
+ else if(view=="packs"){
+  app.innerHTML="<h2>Topic packs</h2><p>Choose what you need.</p>"+P.map((p,i)=>`<div class="card"><b>${p[0]}</b><p>${p[1].map(k=>`<a class="btn" href="#family-${k}">${k}</a>`).join(" ")}</p><button data-p="${i}">Download pack</button></div>`).join("")+draft;
+  app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>download(+b.dataset.p));
+ }else app.innerHTML=`<h1>Every word has a family</h1><p>A free tool for learning English word families. No account or name needed.</p><div class="stack"><a class="btn" href="#family-play"><b>Word-family breakdowns</b><small>See roots, prefixes, suffixes and related forms.</small></a><a class="btn" href="#drill"><b>Contextual drills</b><small>Practise grammar and register in real sentences.</small></a><a class="btn" href="#build"><b>Word builder</b><small>Join prefixes and suffixes to make words.</small></a><a class="btn" href="#packs"><b>Topic packs</b><small>Study word families offline.</small></a></div>`;
+ scrollTo(0,0);
+}
+const net=()=>document.getElementById("net").textContent=navigator.onLine?"":"You’re offline. Lessons on this page still work.";
+addEventListener("online",net);addEventListener("offline",net);addEventListener("hashchange",show);
+net();show();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

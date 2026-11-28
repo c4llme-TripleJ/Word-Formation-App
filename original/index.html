@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Families</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef7f8;--card:#fff;--ink:#0b3d4a;--teal:#12767a;--soft:#c9ecec;--blue:#cfe6ff;--bad:#a63a2b}
+@media(prefers-color-scheme:dark){:root{--bg:#07242c;--card:#0d343e;--ink:#e6f5f5;--teal:#5ed0cc;--soft:#17515a;--blue:#1d4668;--bad:#ff9d8f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main,header{max-width:34rem;margin:auto;padding:12px 16px}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+a{color:var(--teal)}
+button,input,.btn{font:inherit;color:var(--ink);border:2px solid var(--soft);background:var(--card);border-radius:12px;padding:10px 14px;text-decoration:none}
+button,.btn{cursor:pointer;display:inline-block}
+.stack>*{display:block;width:100%;text-align:left;margin:8px 0}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+.parts span{display:inline-block;background:var(--soft);border-radius:8px;padding:2px 10px;margin:2px}
+.parts .root{background:var(--teal);color:var(--bg);font-weight:700}
+.parts .pre{background:var(--blue)}
+small{display:block;opacity:.8}
+.ok{border-color:var(--teal)}.no{border-color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+<nav><a class="btn" href="#home">Home</a><a class="btn" href="#family">Families</a><a class="btn" href="#drill">Drills</a><a class="btn" href="#packs">Topic packs</a></nav>
+<small id="net" role="status"></small>
+</header>
+<main id="app"></main>
+<script>
+// Each word: [word, class, parts, note]. A part ending in "-" is a prefix, starting with "-" a suffix.
+const F={
+play:[["play","verb","play","The base verb. After “to”, use this form."],
+["player","noun","play -er","A person who plays."],
+["playful","adjective","play -ful","Describes someone who likes to play."],
+["playground","noun","play ground","A place to play. Two words joined, not a suffix."],
+["replay","verb","re- play","To play again."],
+["outplay","verb","out- play","To play better than someone."]],
+act:[["act","verb","act","To do something, or to perform."],
+["actor","noun","act -or","A person who acts. Many people use it for everyone."],
+["actress","noun","act -ress","A woman who acts. Sounds more traditional."],
+["action","noun","act -ion","Something that is done."],
+["active","adjective","act -ive","Busy doing things."],
+["activity","noun","act -ive -ity","Something that people do."],
+["react","verb","re- act","To act in response."],
+["reactivate","verb","re- act -ive -ate","To make active again."]],
+direct:[["direct","verb","direct","To guide or lead."],["director","noun","direct -or","A person who directs."],["direction","noun","direct -ion","An action or thing connected with directing; also a way or course."]],
+invent:[["invent","verb","invent","To create something new."],["inventor","noun","invent -or","A person who invents."]],
+economy:[["economy","noun","economy","The system of money, trade and production."],
+["economic","adjective","econom -ic","About the economy: “economic” is not the same as “economical”."],
+["economical","adjective","econom -ical","Careful with money or resources."],
+["economize","verb","econom -ize","To spend or use less."],
+["economist","noun","econom -ist","A person who studies the economy."]]};
+// Add your class’s own question to this list.
+const Q=[
+{s:"She decided to ___ in the school band.",fam:"play",o:[
+["player",0,"After “to” we need the base form of a verb. “Player” is a noun for a person."],
+["play",1,"After “to” we need the base form of a verb, and “play” is that form."],
+["playful",0,"After “to” we need the base form of a verb. “Playful” is an adjective."]]},
+{s:"She is a talented ___ (act).",fam:"act",o:[
+["active",0,"After “a talented” we need a noun. “Active” is an adjective."],
+["actor",1,"A noun for a person. Many people today say “actor” for everyone."],
+["action",0,"We need a noun for a person. “Action” names something we do."],
+["actress",1,"A noun for a person. It is correct, and sounds more traditional than “actor”."]]}];
+const P=[["Play and Act",["play","act"]],["Who Does It?",["act","direct","invent"]],["Money Words",["economy"]]];
+const app=document.getElementById("app");
+let n=0,right=0;
+const draft="<small>Draft entries. Check them with a learner dictionary and an English teacher before the pilot.</small>";
+const parts=s=>s.split(" ").map(p=>`<span class="${p.endsWith("-")?"pre":p[0]=="-"||p=="ground"?"":"root"}">${p}</span>`).join("+");
+function family(key){
+ const rows=["noun","verb","adjective","adverb"].map(c=>{
+  const w=F[key].filter(x=>x[1]==c);
+  return `<h3>${c[0].toUpperCase()+c.slice(1)}</h3>`+(w.length?w.map(x=>`<div class="card"><b>${x[0]}</b><div class="parts">${parts(x[2])}</div>${x[3]}</div>`).join(""):"<small>No form in this draft yet.</small>")}).join("");
+ return `<h2>The “${key}” family</h2><small>Dark: root. Blue: prefix. Light: suffix or added word. Spelling can change when parts join.</small>${rows}${draft}`;
+}
+function find(v){
+ v=v.trim().toLowerCase();
+ const k=Object.keys(F).find(k=>F[k].some(w=>w[0]==v));
+ if(k){location.hash="family-"+k;return}
+ document.getElementById("msg").textContent=`“${v}” is not in this draft. Try play, act, direct, invent or economy.`;
+}
+function drill(){
+ if(n>=Q.length){app.innerHTML=`<h2>Practice complete</h2><p>${right} of ${Q.length} correct on the first try.</p><button id="again">Practise again</button>`;
+  document.getElementById("again").onclick=()=>{n=right=0;drill()};return}
+ const q=Q[n];let first=true;
+ app.innerHTML=`<small>Question ${n+1} of ${Q.length}</small><h2>${q.s}</h2><div class="stack">${q.o.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join("")}</div><div id="why" aria-live="polite"></div>`;
+ app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{
+  const o=q.o[b.dataset.i];
+  if(first&&o[1])right++;
+  first=false;
+  b.className=o[1]?"ok":"no";
+  const why=document.getElementById("why");
+  why.innerHTML=`<div class="card"><b>${o[1]?"✓ Correct":"✗ Not this one. Try again."}</b><p>${o[2]}</p><a href="#family-${q.fam}">See the “${q.fam}” family</a></div>`+(o[1]?'<button id="next">Continue</button>':"");
+  if(o[1])document.getElementById("next").onclick=()=>{n++;drill()};
+ });
+}
+function download(i){
+ const [name,keys]=P[i];
+ const text=name+"\nDraft: not yet teacher-checked\n\n"+keys.map(k=>k.toUpperCase()+"\n"+F[k].map(w=>`${w[0]} (${w[1]}): ${w[2].replace(/ /g," + ")}. ${w[3]}`).join("\n")).join("\n\n");
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));
+ a.download=`topic-pack-${i+1}.txt`;a.click();
+}
+function show(){
+ const [view,key]=location.hash.slice(1).split("-");
+ if(view=="family"){
+  app.innerHTML=`<form id="f"><label for="w">Enter a root word or form</label><br><input id="w" autocomplete="off" autocapitalize="none"> <button>Show family</button></form><p id="msg" role="status"></p><nav>${Object.keys(F).map(k=>`<a class="btn" href="#family-${k}">${k}</a>`).join("")}</nav>${F[key]?family(key):""}`;
+  document.getElementById("f").onsubmit=e=>{e.preventDefault();find(document.getElementById("w").value)};
+ }else if(view=="drill")drill();
+ else if(view=="packs"){
+  app.innerHTML="<h2>Topic packs</h2><p>Choose what you need.</p>"+P.map((p,i)=>`<div class="card"><b>${p[0]}</b><p>${p[1].map(k=>`<a class="btn" href="#family-${k}">${k}</a>`).join(" ")}</p><button data-p="${i}">Download pack</button></div>`).join("")+draft;
+  app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>download(+b.dataset.p));
+ }else app.innerHTML=`<h1>Every word has a family</h1><p>A free tool for learning English word families. No account or name needed.</p><div class="stack"><a class="btn" href="#family-play"><b>Word-family breakdowns</b><small>See roots, prefixes, suffixes and related forms.</small></a><a class="btn" href="#drill"><b>Contextual drills</b><small>Practise grammar and register in real sentences.</small></a><a class="btn" href="#packs"><b>Topic packs</b><small>Study word families offline.</small></a></div>`;
+ scrollTo(0,0);
+}
+const net=()=>document.getElementById("net").textContent=navigator.onLine?"":"You’re offline. Lessons on this page still work.";
+addEventListener("online",net);addEventListener("offline",net);addEventListener("hashchange",show);
+net();show();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
