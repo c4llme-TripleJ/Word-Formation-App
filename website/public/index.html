@@ -100,7 +100,7 @@ async function lookup(word){
   const d=await r.json();
   if(!d.forms.length)return say(`<p>No entry found for “${esc(word)}”. Check the spelling.</p>`+d.suggestions.map(s=>/^[a-z-]+$/i.test(s)?`<a class="btn" href="#word-${s.toLowerCase()}">${s}</a> `:"").join(""));
   const classes=[...new Set(d.forms.map(f=>f.cls))];
-  say(`<h2>“${esc(word)}”</h2>`+classes.map(c=>`<h3>${esc(c)}</h3>`+d.forms.filter(f=>f.cls==c).map(f=>`<div class="card"><b>${esc(f.word)}</b>${f.def?`<small>${esc(f.def)}</small>`:""}</div>`).join("")).join("")+`<small>This may not be the whole family. Word parts are not shown for dictionary results.</small><p><img src="mw-logo.png" alt="Merriam-Webster logo" width="50" height="50"></p><small>From Merriam-Webster's Learner's Dictionary with Audio, Merriam-Webster Inc.</small>`);
+  say(`<h2>“${esc(word)}”</h2>`+classes.map(c=>`<h3>${esc(c)}</h3>`+d.forms.filter(f=>f.cls==c).map(f=>`<div class="card"><b>${esc(f.word)}</b>${f.def?`<small>${esc(f.def)}</small>`:""}</div>`).join("")).join("")+`<small>This may not be the whole family. Word parts are not shown for dictionary results.</small><p><img src="mw-logo.png" alt="Merriam-Webster logo" width="50" height="50"></p><small>From ${(d.sources||["Merriam-Webster's Learner's Dictionary with Audio"]).map(esc).join(" and ")}, Merriam-Webster Inc.</small>`);
  }catch{say(`<p>The dictionary search didn’t work. Check your connection and try again, or use a family above.</p>`)}
 }
 function drill(){
