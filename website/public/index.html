@@ -82,26 +82,38 @@ function find(v){
  if(k){location.hash="family-"+k;return}
  const msg=document.getElementById("msg");
  if(!/^[a-z][a-z-]{0,29}$/.test(v))msg.textContent="Type one English word, using letters only.";
- else if(!API||!navigator.onLine){
-  const c=closest(v);
-  msg.innerHTML=c?`Did you mean <a href="#family-${familyOf(c)}">${c}</a>?`:`“${v}” is not in our word list. Try ${Object.keys(F).join(", ")}.`;
- }
  else location.hash="word-"+v;
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let FAM;
+async function getFam(){
+ if(FAM!==undefined)return FAM;
+ try{const r=await fetch("families.json");if(!r.ok)throw 0;const rows=await r.json();
+  const idx=new Map();rows.forEach((f,i)=>f.forEach(m=>idx.set(m.split(":")[0],i)));FAM={rows,idx}}catch{FAM=null}
+ return FAM;
+}
+const CL={n:"noun",v:"verb",a:"adjective",r:"adverb"};
 async function lookup(word){
  const out=document.getElementById("out"),here=location.hash;
  const say=t=>{if(location.hash==here)out.innerHTML=t};
- if(!API)return say("<p>Dictionary search is not set up yet.</p>");
  say("<p>Searching…</p>");
- try{
-  const r=await fetch(API+"/?word="+encodeURIComponent(word));
-  if(!r.ok)throw 0;
-  const d=await r.json();
-  if(!d.forms.length)return say(`<p>No entry found for “${esc(word)}”. Check the spelling.</p>`+d.suggestions.map(s=>/^[a-z-]+$/i.test(s)?`<a class="btn" href="#word-${s.toLowerCase()}">${s}</a> `:"").join(""));
-  const classes=[...new Set(d.forms.map(f=>f.cls))];
-  say(`<h2>“${esc(word)}”</h2>`+classes.map(c=>`<h3>${esc(c)}</h3>`+d.forms.filter(f=>f.cls==c).map(f=>`<div class="card"><b>${esc(f.word)}</b>${f.def?`<small>${esc(f.def)}</small>`:""}</div>`).join("")).join("")+`<small>This may not be the whole family. Word parts are not shown for dictionary results.</small><p><img src="mw-logo.png" alt="Merriam-Webster logo" width="50" height="50"></p><small>From ${(d.sources||["Merriam-Webster's Learner's Dictionary with Audio"]).map(esc).join(" and ")}, Merriam-Webster Inc.</small>`);
- }catch{say(`<p>The dictionary search didn’t work. Check your connection and try again, or use a family above.</p>`)}
+ const ask=API&&navigator.onLine?fetch(API+"/?word="+encodeURIComponent(word)).then(r=>r.ok?r.json():null).catch(()=>null):null;
+ const [fam,d]=await Promise.all([getFam(),ask]);
+ const i=fam?stems(word).map(s=>fam.idx.get(s)).find(x=>x!==undefined):undefined;
+ const rows=new Map();
+ const put=(c,w,df)=>{if(!rows.has(c))rows.set(c,new Map());if(df||!rows.get(c).has(w))rows.get(c).set(w,df||"")};
+ const defs=new Map((d?.forms||[]).map(f=>[f.word+"|"+f.cls,f.def]));
+ if(i!==undefined)fam.rows[i].forEach(m=>{const [w,p]=m.split(":");[...p].forEach(c=>put(CL[c],w,defs.get(w+"|"+CL[c])))});
+ (d?.forms||[]).forEach(f=>put(f.cls,f.word,f.def));
+ if(!rows.size){
+  const c=closest(word);
+  return say(!d&&!fam?"<p>The dictionary search didn’t work. Check your connection and try again, or use a family above.</p>":`<p>No entry found for “${esc(word)}”. Check the spelling.</p>`+(c?`<a class="btn" href="#family-${familyOf(c)}">Did you mean ${c}?</a> `:"")+(d?.suggestions||[]).map(s=>/^[a-z-]+$/i.test(s)?`<a class="btn" href="#word-${s.toLowerCase()}">${s}</a> `:"").join(""));
+ }
+ const order=[...rows.keys()].sort((a,b)=>(Object.values(CL).indexOf(a)+9)%9-(Object.values(CL).indexOf(b)+9)%9);
+ say(`<h2>“${esc(word)}”</h2>`+order.map(c=>`<h3>${esc(c)}</h3>`+[...rows.get(c)].map(([w,df])=>`<div class="card"><b>${esc(w)}</b><small>${df?esc(df):`<a href="#word-${esc(w)}">See definition</a>`}</small></div>`).join("")).join("")
+  +`<small>This may not be the whole family. Word parts are not shown for these results.</small>`
+  +(d?`<p><img src="mw-logo.png" alt="Merriam-Webster logo" width="50" height="50"></p><small>From ${(d.sources||["Merriam-Webster's Learner's Dictionary with Audio"]).map(esc).join(" and ")}, Merriam-Webster Inc.</small>`:"")
+  +(i!==undefined?`<p><small>Word families: WordNet 3.0, © 2006 Princeton University (<a href="wordnet-license.txt">license</a>).</small></p>`:""));
 }
 function drill(){
  if(n>=Q.length){app.innerHTML=`<h2>Practice complete</h2><p>${right} of ${Q.length} correct on the first try.</p><button id="again">Practise again</button>`;
